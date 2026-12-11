@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="30" fill="#3F6B4E" />
+  <circle cx="64" cy="64" r="52" fill="#DCECE3" opacity="0.22" />
+  <!-- Ears -->
+  <path d="M26 48 C18 22 42 18 50 38 Z" fill="#FBF6EC" stroke="#4A2618" stroke-width="4.5" stroke-linejoin="round" />
+  <path d="M29 44 C24 29 38 26 44 38 Z" fill="#E88B5A" />
+  <path d="M102 48 C110 22 86 18 78 38 Z" fill="#FBF6EC" stroke="#4A2618" stroke-width="4.5" stroke-linejoin="round" />
+  <path d="M99 44 C104 29 90 26 84 38 Z" fill="#E88B5A" />
+  <!-- Head -->
+  <ellipse cx="64" cy="68" rx="40" ry="34" fill="#D65A31" stroke="#4A2618" stroke-width="4.5" />
+  <!-- Cheek patches -->
+  <ellipse cx="42" cy="76" rx="14" ry="11" fill="#FBF6EC" />
+  <ellipse cx="86" cy="76" rx="14" ry="11" fill="#FBF6EC" />
+  <!-- Eyebrows -->
+  <ellipse cx="47" cy="54" rx="6" ry="3.5" fill="#FBF6EC" transform="rotate(-12 47 54)" />
+  <ellipse cx="81" cy="54" rx="6" ry="3.5" fill="#FBF6EC" transform="rotate(12 81 54)" />
+  <!-- Tear stripes -->
+  <path d="M46 70 Q43 82 50 88" stroke="#B8421E" stroke-width="4.5" stroke-linecap="round" fill="none" />
+  <path d="M82 70 Q85 82 78 88" stroke="#B8421E" stroke-width="4.5" stroke-linecap="round" fill="none" />
+  <!-- Muzzle -->
+  <ellipse cx="64" cy="79" rx="14" ry="11" fill="#FBF6EC" />
+  <ellipse cx="64" cy="75" rx="5.5" ry="4" fill="#3B2216" />
+  <path d="M58 83 Q64 88 70 83" stroke="#3B2216" stroke-width="3" stroke-linecap="round" fill="none" />
+  <!-- Eyes -->
+  <circle cx="48" cy="65" r="5" fill="#3B2216" />
+  <circle cx="46.5" cy="63" r="1.8" fill="#FFFFFF" />
+  <circle cx="80" cy="65" r="5" fill="#3B2216" />
+  <circle cx="78.5" cy="63" r="1.8" fill="#FFFFFF" />
+  <!-- Blush -->
+  <ellipse cx="36" cy="74" rx="5" ry="3" fill="#F39CA4" opacity="0.7" />
+  <ellipse cx="92" cy="74" rx="5" ry="3" fill="#F39CA4" opacity="0.7" />
+</svg>
