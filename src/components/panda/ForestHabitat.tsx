@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { DecorId, WeatherMode } from '../../types/game';
 
 interface ForestHabitatProps {
   weatherMode: WeatherMode;
   equippedDecor: DecorId[];
+  onInteractDecor?: (decorId: DecorId) => void;
   children?: React.ReactNode;
 }
 
@@ -18,8 +19,33 @@ export function resolveEffectiveSky(mode: WeatherMode): 'sunny' | 'sunset' | 'sa
 export const ForestHabitat: React.FC<ForestHabitatProps> = ({
   weatherMode,
   equippedDecor,
+  onInteractDecor,
   children,
 }) => {
+  const [bouncingDecor, setBouncingDecor] = useState<DecorId | null>(null);
+  const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
+
+  const handleDecorTap = (e: React.MouseEvent, id: DecorId) => {
+    e.stopPropagation();
+    setBouncingDecor(null);
+    window.requestAnimationFrame(() => setBouncingDecor(id));
+    window.setTimeout(() => setBouncingDecor((prev) => (prev === id ? null : prev)), 500);
+    onInteractDecor?.(id);
+  };
+
+  const handleStageTap = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('button, input, select, textarea, a, [role="dialog"]')) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    const id = Date.now() + Math.random();
+    setRipples((prev) => [...prev.slice(-4), { id, x, y }]);
+    window.setTimeout(() => {
+      setRipples((prev) => prev.filter((r) => r.id !== id));
+    }, 750);
+  };
+
   const sky = resolveEffectiveSky(weatherMode);
   const bgSrc =
     sky === 'night'
@@ -35,6 +61,7 @@ export const ForestHabitat: React.FC<ForestHabitatProps> = ({
   return (
     <div
       className="relative w-full overflow-hidden"
+      onClick={handleStageTap}
       style={{
         position: 'relative',
         width: '100%',
@@ -84,87 +111,128 @@ export const ForestHabitat: React.FC<ForestHabitatProps> = ({
         />
       )}
 
-      {/* Hand-Painted Gouache Watercolor Sanctuary Decor Items */}
+      {/* Hand-Painted Interactive Gouache Watercolor Sanctuary Decor Items */}
       {equippedDecor.includes('tent') && (
-        <img
-          src="/assets/items/decor-tent.png"
-          alt=""
-          width={116}
-          height={116}
-          aria-hidden="true"
-          className="pointer-events-none"
+        <button
+          type="button"
+          onClick={(e) => handleDecorTap(e, 'tent')}
+          aria-label="Ketuk tenda kemah kain"
+          className={bouncingDecor === 'tent' ? 'anim-decor-bounce' : ''}
           style={{
             position: 'absolute',
             left: '6px',
             bottom: '154px',
             width: '104px',
             height: '104px',
-            objectFit: 'contain',
-            zIndex: 2,
-            filter: 'drop-shadow(0 4px 6px rgba(28, 18, 12, 0.3))',
+            padding: 0,
+            border: 'none',
+            background: 'transparent',
+            zIndex: 8,
           }}
-        />
+        >
+          <img
+            src="/assets/items/decor-tent.png"
+            alt=""
+            width={116}
+            height={116}
+            style={{
+              width: '104px',
+              height: '104px',
+              objectFit: 'contain',
+              filter: 'drop-shadow(0 4px 6px rgba(28, 18, 12, 0.3))',
+            }}
+          />
+        </button>
       )}
 
       {equippedDecor.includes('cushion') && (
-        <img
-          src="/assets/items/decor-cushion.png"
-          alt=""
-          width={86}
-          height={86}
-          aria-hidden="true"
-          className="pointer-events-none"
+        <button
+          type="button"
+          onClick={(e) => handleDecorTap(e, 'cushion')}
+          aria-label="Ketuk bantal hangat"
+          className={bouncingDecor === 'cushion' ? 'anim-decor-bounce' : ''}
           style={{
             position: 'absolute',
             left: '14px',
             bottom: '94px',
             width: '78px',
             height: '78px',
-            objectFit: 'contain',
-            zIndex: 3,
-            filter: 'drop-shadow(0 4px 6px rgba(28, 18, 12, 0.3))',
+            padding: 0,
+            border: 'none',
+            background: 'transparent',
+            zIndex: 8,
           }}
-        />
+        >
+          <img
+            src="/assets/items/decor-cushion.png"
+            alt=""
+            width={86}
+            height={86}
+            style={{
+              width: '78px',
+              height: '78px',
+              objectFit: 'contain',
+              filter: 'drop-shadow(0 4px 6px rgba(28, 18, 12, 0.3))',
+            }}
+          />
+        </button>
       )}
 
       {equippedDecor.includes('lantern') && (
-        <img
-          src="/assets/items/decor-lantern.png"
-          alt=""
-          width={92}
-          height={92}
-          aria-hidden="true"
-          className="pointer-events-none"
+        <button
+          type="button"
+          onClick={(e) => handleDecorTap(e, 'lantern')}
+          aria-label="Ketuk lentera kunang"
+          className={bouncingDecor === 'lantern' ? 'anim-decor-bounce' : ''}
           style={{
             position: 'absolute',
             right: '14px',
             bottom: '158px',
             width: '86px',
             height: '86px',
-            objectFit: 'contain',
-            zIndex: 2,
-            filter: isNight
-              ? 'drop-shadow(0 0 14px rgba(244, 184, 58, 0.78))'
-              : 'drop-shadow(0 4px 6px rgba(28, 18, 12, 0.28))',
+            padding: 0,
+            border: 'none',
+            background: 'transparent',
+            zIndex: 8,
           }}
-        />
+        >
+          <img
+            src="/assets/items/decor-lantern.png"
+            alt=""
+            width={92}
+            height={92}
+            style={{
+              width: '86px',
+              height: '86px',
+              objectFit: 'contain',
+              filter: isNight || bouncingDecor === 'lantern'
+                ? 'drop-shadow(0 0 16px rgba(244, 184, 58, 0.9))'
+                : 'drop-shadow(0 4px 6px rgba(28, 18, 12, 0.28))',
+            }}
+          />
+        </button>
       )}
 
       {equippedDecor.includes('onsen') && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none"
+        <button
+          type="button"
+          onClick={(e) => handleDecorTap(e, 'onsen')}
+          aria-label="Ketuk kolam air hangat"
+          className={bouncingDecor === 'onsen' ? 'anim-decor-bounce' : ''}
           style={{
             position: 'absolute',
             right: '6px',
             bottom: '94px',
             width: '102px',
             height: '102px',
-            zIndex: 3,
+            padding: 0,
+            border: 'none',
+            background: 'transparent',
+            zIndex: 8,
           }}
         >
           <span
-            className="anim-steam"
+            className="anim-steam pointer-events-none"
             style={{
               position: 'absolute',
               left: '34px',
@@ -176,7 +244,7 @@ export const ForestHabitat: React.FC<ForestHabitatProps> = ({
             }}
           />
           <span
-            className="anim-steam"
+            className="anim-steam pointer-events-none"
             style={{
               position: 'absolute',
               left: '58px',
@@ -200,8 +268,28 @@ export const ForestHabitat: React.FC<ForestHabitatProps> = ({
               filter: 'drop-shadow(0 4px 6px rgba(28, 18, 12, 0.3))',
             }}
           />
-        </div>
+        </button>
       )}
+
+      {/* Interactive Tap Sparkle Ripples */}
+      {ripples.map((r) => (
+        <span
+          key={r.id}
+          aria-hidden="true"
+          className="anim-tap-ripple pointer-events-none"
+          style={{
+            position: 'absolute',
+            left: `${r.x}%`,
+            top: `${r.y}%`,
+            width: '32px',
+            height: '32px',
+            borderRadius: '50%',
+            border: '2px solid rgba(253, 224, 141, 0.9)',
+            background: 'radial-gradient(circle, rgba(255,244,205,0.45) 0%, transparent 70%)',
+            zIndex: 6,
+          }}
+        />
+      ))}
 
       {/* Weather Particle Overlays */}
       {sky === 'sakura' && (

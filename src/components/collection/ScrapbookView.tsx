@@ -19,56 +19,107 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
   const stageInfo = getGrowthStage(state.level);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', background: '#FBF6EC', paddingBottom: 'calc(98px + env(safe-area-inset-bottom, 0px))' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', background: '#F4EBDC', paddingBottom: 'calc(98px + env(safe-area-inset-bottom, 0px))' }}>
       <header
         style={{
+          position: 'relative',
+          overflow: 'hidden',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: 'calc(12px + env(safe-area-inset-top, 0px)) 14px 12px',
-          background: '#3F6B4E',
-          color: '#FFFFFF',
-          borderBottom: '2.5px solid #2A4B35',
+          padding: 'calc(12px + env(safe-area-inset-top, 0px)) 14px 14px',
+          borderBottom: '3px solid #3B2216',
+          background: '#2D4E38',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <img src="/assets/icons/letter.png" alt="" width={24} height={24} />
-          <h1 style={{ fontSize: '1.15rem', color: '#FFFFFF' }}>Kenangan & Surat</h1>
+        <img
+          src="/assets/bg/bg-day.webp"
+          alt=""
+          width={720}
+          height={1280}
+          aria-hidden="true"
+          className="pointer-events-none"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            objectPosition: 'center 25%',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'linear-gradient(180deg, rgba(24,44,30,0.62) 0%, rgba(36,64,44,0.78) 100%)',
+          }}
+        />
+        <div
+          className="hud-pill-stone"
+          style={{
+            position: 'relative',
+            zIndex: 2,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '7px',
+            padding: '5px 12px',
+          }}
+        >
+          <img src="/assets/icons/letter.png" alt="" width={20} height={20} />
+          <h1 style={{ fontSize: '0.98rem', color: '#3B2216' }}>Kenangan & Surat</h1>
         </div>
-        <div className="coin-badge tabular-nums">
+        <div className="coin-badge tabular-nums" style={{ position: 'relative', zIndex: 2 }}>
           <img src="/assets/icons/coin.png" alt="" width={18} height={18} />
           <span>{state.coins}</span>
         </div>
       </header>
 
       {/* 3 Sub-tabs */}
-      <div
-        role="tablist"
-        aria-label="Bagian kenangan"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
-          gap: '8px',
-          padding: '12px 14px 4px',
-        }}
-      >
-        {[
-          { id: 'letters' as const, label: 'Surat Manis' },
-          { id: 'poses' as const, label: 'Album Pose' },
-          { id: 'diary' as const, label: 'Buku Harian' },
-        ].map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.id}
-            onClick={() => setTab(item.id)}
-            className={`btn-tactile ${tab === item.id ? 'btn-honey' : 'btn-cream'}`}
-            style={{ fontSize: '0.84rem', padding: '8px 6px' }}
-          >
-            {item.label}
-          </button>
-        ))}
+      <div style={{ padding: '12px 14px 4px' }}>
+        <div
+          role="tablist"
+          aria-label="Bagian kenangan"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            padding: '3px',
+            borderRadius: '999px',
+            background: 'rgba(251, 246, 236, 0.96)',
+            border: '2px solid #3B2216',
+            boxShadow: '0 3px 0 #2E180F',
+          }}
+        >
+          {[
+            { id: 'letters' as const, label: 'Surat Manis' },
+            { id: 'poses' as const, label: 'Album Pose' },
+            { id: 'diary' as const, label: 'Buku Harian' },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              onClick={() => setTab(item.id)}
+              style={{
+                minHeight: '38px',
+                padding: '4px 6px',
+                borderRadius: '999px',
+                border: 'none',
+                background: tab === item.id ? '#F4B83A' : 'transparent',
+                color: '#3B2216',
+                fontFamily: 'var(--font-display)',
+                fontWeight: 700,
+                fontSize: '0.82rem',
+                transition: 'background 0.15s ease',
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div style={{ padding: '14px', flex: 1 }}>

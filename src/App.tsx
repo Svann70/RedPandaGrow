@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getGrowthStage, getNextStageInfo, GROWTH_STAGES_META } from './data/catalog';
 import { GamesHubView } from './components/games/GamesHubView';
 import { HabitatView } from './components/habitat/HabitatView';
 import { ForestMapView } from './components/map/ForestMapView';
@@ -8,6 +9,7 @@ import { SettingsModal } from './components/settings/SettingsModal';
 import { WardrobeShopView } from './components/collection/WardrobeShopView';
 import { useGameState } from './hooks/useGameState';
 import { NavTab } from './types/game';
+import { getPandaSpriteSrc } from './utils/pandaSprite';
 import { isLoveNoteUnlocked } from './utils/storage';
 
 export function App() {
@@ -37,6 +39,13 @@ export function App() {
     updateSettings,
     saveLoveNotes,
     importFullState,
+    cloudUser,
+    cloudStatus,
+    cloudError,
+    lastSyncedAt,
+    signInGoogle,
+    signOutGoogle,
+    syncNow,
   } = useGameState();
 
   const [activeTab, setActiveTab] = useState<NavTab>('habitat');
@@ -68,7 +77,10 @@ export function App() {
       <WelcomeScreen
         initialPandaName={state.pandaName}
         initialRecipientName={state.recipientName}
+        canSignInGoogle={cloudStatus !== 'unconfigured'}
+        cloudError={cloudError}
         onStart={completeOnboarding}
+        onSignInGoogle={signInGoogle}
       />
     );
   }
@@ -299,7 +311,11 @@ export function App() {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <img
-                  src="/assets/panda/idle.png"
+                  src={getPandaSpriteSrc(
+                    getGrowthStage(state.level).stage,
+                    'idle',
+                    state.equippedAccessory,
+                  )}
                   alt=""
                   width={48}
                   height={48}
@@ -501,32 +517,158 @@ export function App() {
             padding: '16px',
           }}
         >
-          <div
-            className="plaque-stone"
-            onClick={(e) => e.stopPropagation()}
-            style={{ width: '100%', maxWidth: '350px', padding: '22px', textAlign: 'center' }}
-          >
-            <h2 id="lv-up-title" style={{ fontSize: '1.45rem', color: '#B8421E', marginBottom: '6px' }}>
-              Level {levelUpToast} Tercapai!
-            </h2>
-            <p style={{ fontSize: '0.92rem', color: '#3B2216', fontWeight: 700, marginBottom: '16px' }}>
-              {state.pandaName} makin tumbuh sehat dan lincah. Cek juga Jelajahi Hutan atau Surat Manis ya!
-            </p>
-            <button
-              type="button"
-              onClick={dismissLevelUp}
-              className="btn-tactile btn-russet"
-              style={{ width: '100%' }}
+            <div
+              className="plaque-stone"
+              onClick={(e) => e.stopPropagation()}
+              style={{ width: '100%', maxWidth: '370px', padding: '20px', textAlign: 'center' }}
             >
-              Yeay, Lanjutkan!
-            </button>
-          </div>
+              {(() => {
+                const newStage = getGrowthStage(levelUpToast);
+                const prevStage = getGrowthStage(Math.max(1, levelUpToast - 1));
+                const evolved = newStage.stage !== prevStage.stage;
+                const newMeta =
+                  GROWTH_STAGES_META.find((m) => m.stage === newStage.stage) ?? GROWTH_STAGES_META[0];
+                const prevMeta =
+                  GROWTH_STAGES_META.find((m) => m.stage === prevStage.stage) ?? GROWTH_STAGES_META[0];
+                const nextInfo = getNextStageInfo(levelUpToast);
+
+                return (
+                  <>
+                    <div
+                      style={{
+                        display: 'inline-block',
+                        padding: '3px 12px',
+                        borderRadius: '999px',
+                        background: evolved ? '#F4B83A' : '#DCECE3',
+                        border: '1.5px solid #3B2216',
+                        fontSize: '0.76rem',
+                        fontWeight: 800,
+                        color: '#3B2216',
+                        marginBottom: '8px',
+                      }}
+                    >
+                      {evolved ? `Evolusi Baru: ${newStage.label}!` : `Level ${levelUpToast} Tercapai!`}
+                    </div>
+
+                    {evolved ? (
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '12px',
+                          margin: '6px 0 12px',
+                        }}
+                      >
+                        <img
+                          src={getPandaSpriteSrc(
+                            prevStage.stage,
+                            'idle',
+                            state.equippedAccessory,
+                          )}
+                          alt={prevMeta.label}
+                          width={74}
+                          height={74}
+                          style={{ width: '74px', height: '74px', objectFit: 'contain', opacity: 0.72 }}
+                        />
+                        <span style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', color: '#B8421E', fontWeight: 700 }}>
+                          &rarr;
+                        </span>
+                        <div
+                          style={{
+                            width: '108px',
+                            height: '108px',
+                            borderRadius: '50%',
+                            background: 'radial-gradient(circle, rgba(244,184,58,0.45) 0%, transparent 72%)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <img
+                            src={getPandaSpriteSrc(
+                              newStage.stage,
+                              'idle',
+                              state.equippedAccessory,
+                            )}
+                            alt={newMeta.label}
+                            width={102}
+                            height={102}
+                            className="anim-panda-bounce"
+                            style={{ width: '102px', height: '102px', objectFit: 'contain' }}
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', justifyContent: 'center', margin: '4px 0 10px' }}>
+                        <img
+                          src={getPandaSpriteSrc(
+                            newStage.stage,
+                            'idle',
+                            state.equippedAccessory,
+                          )}
+                          alt={newMeta.label}
+                          width={96}
+                          height={96}
+                          className="anim-panda-bounce"
+                          style={{ width: '96px', height: '96px', objectFit: 'contain' }}
+                        />
+                      </div>
+                    )}
+
+                    <h2 id="lv-up-title" style={{ fontSize: '1.38rem', color: '#B8421E', marginBottom: '6px' }}>
+                      {evolved
+                        ? `${state.pandaName} Tumbuh Jadi ${newStage.label}!`
+                        : `${state.pandaName} Naik ke Level ${levelUpToast}!`}
+                    </h2>
+                    <p style={{ fontSize: '0.88rem', color: '#3B2216', fontWeight: 700, marginBottom: '12px' }}>
+                      {evolved
+                        ? newMeta.description
+                        : nextInfo
+                          ? `${nextInfo.levelsLeft} level lagi untuk berevolusi menjadi ${nextInfo.next.label}!`
+                          : `${state.pandaName} sudah mencapai tahap tertinggi sebagai Penjaga Hutan!`}
+                    </p>
+                    {evolved && (
+                      <div
+                        style={{
+                          padding: '6px 10px',
+                          borderRadius: '12px',
+                          background: '#E9F3E7',
+                          border: '1.5px solid #3F6B4E',
+                          fontSize: '0.78rem',
+                          fontWeight: 800,
+                          color: '#234B30',
+                          marginBottom: '14px',
+                        }}
+                      >
+                        Keunggulan Terbuka: {newMeta.perkLabel}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={dismissLevelUp}
+                      className="btn-tactile btn-russet"
+                      style={{ width: '100%' }}
+                    >
+                      {evolved ? 'Lihat Wujud Baruku!' : 'Yeay, Lanjutkan!'}
+                    </button>
+                  </>
+                );
+              })()}
+            </div>
         </div>
       )}
 
       <SettingsModal
         open={settingsOpen}
         state={state}
+        cloudUser={cloudUser}
+        cloudStatus={cloudStatus}
+        cloudError={cloudError}
+        lastSyncedAt={lastSyncedAt}
+        onSignInGoogle={signInGoogle}
+        onSignOutGoogle={signOutGoogle}
+        onSyncNow={syncNow}
         onUpdateSettings={updateSettings}
         onSaveLoveNotes={saveLoveNotes}
         onImportState={importFullState}

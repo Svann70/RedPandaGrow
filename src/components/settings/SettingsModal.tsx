@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { CloudSyncStatus } from '../../hooks/useGameState';
+import { CloudUser } from '../../lib/supabase';
 import { GameState, LoveNote, WeatherMode } from '../../types/game';
 import { encodeGiftLink } from '../../utils/storage';
 import { CloseIcon, MusicNoteIcon, SoundWaveIcon } from '../icons/CozyIcons';
@@ -6,6 +8,13 @@ import { CloseIcon, MusicNoteIcon, SoundWaveIcon } from '../icons/CozyIcons';
 interface SettingsModalProps {
   open: boolean;
   state: GameState;
+  cloudUser: CloudUser | null;
+  cloudStatus: CloudSyncStatus;
+  cloudError: string | null;
+  lastSyncedAt: string | null;
+  onSignInGoogle: () => void;
+  onSignOutGoogle: () => void;
+  onSyncNow: () => void;
   onUpdateSettings: (patch: {
     pandaName?: string;
     recipientName?: string;
@@ -23,6 +32,13 @@ interface SettingsModalProps {
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
   state,
+  cloudUser,
+  cloudStatus,
+  cloudError,
+  lastSyncedAt,
+  onSignInGoogle,
+  onSignOutGoogle,
+  onSyncNow,
   onUpdateSettings,
   onSaveLoveNotes,
   onImportState,
@@ -166,6 +182,104 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         <div style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* Google SSO & Supabase Cloud Save */}
+          <section
+            aria-label="Simpan Otomatis Akun Google"
+            style={{
+              background: '#FBF6EC',
+              color: '#3B2216',
+              borderRadius: '18px',
+              border: '2px solid #2A160D',
+              padding: '12px 14px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+              boxShadow: 'inset 0 2px 0 rgba(255,255,255,0.8)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+              <h3 style={{ fontSize: '0.96rem', color: '#3B2216' }}>
+                Simpan Cloud Google SSO
+              </h3>
+              <span
+                style={{
+                  fontSize: '0.7rem',
+                  fontWeight: 800,
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  background: cloudUser ? '#DCECE3' : '#EFE4D1',
+                  color: cloudUser ? '#234B30' : '#5C3D2E',
+                  border: '1px solid #CBB99D',
+                }}
+              >
+                {cloudStatus === 'syncing'
+                  ? 'Menyinkron...'
+                  : cloudUser
+                    ? 'Terhubung'
+                    : cloudStatus === 'unconfigured'
+                      ? 'Offline'
+                      : 'Lokal'}
+              </span>
+            </div>
+
+            {cloudUser ? (
+              <>
+                <p style={{ fontSize: '0.8rem', fontWeight: 700, color: '#5C3D2E', wordBreak: 'break-word' }}>
+                  Akun: {cloudUser.email || cloudUser.user_metadata?.full_name || 'Pengguna Google'}
+                  {lastSyncedAt
+                    ? ` | Sinkron ${new Date(lastSyncedAt).toLocaleTimeString('id-ID', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}`
+                    : ''}
+                </p>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={onSyncNow}
+                    disabled={cloudStatus === 'syncing'}
+                    className="btn-tactile btn-moss"
+                    style={{ minHeight: '40px', padding: '6px 10px', fontSize: '0.82rem' }}
+                  >
+                    {cloudStatus === 'syncing' ? 'Menyimpan...' : 'Sinkronkan'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onSignOutGoogle}
+                    className="btn-tactile btn-cream"
+                    style={{ minHeight: '40px', padding: '6px 10px', fontSize: '0.82rem' }}
+                  >
+                    Keluar Google
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p style={{ fontSize: '0.8rem', fontWeight: 600, color: '#5C3D2E', lineHeight: 1.35 }}>
+                  Masuk dengan Google agar koin, outfit, surat, dan level {state.pandaName} tersimpan aman di Supabase lintas perangkat.
+                </p>
+                <button
+                  type="button"
+                  disabled={cloudStatus === 'unconfigured' || cloudStatus === 'syncing'}
+                  onClick={onSignInGoogle}
+                  className="btn-tactile btn-cream"
+                  style={{ width: '100%', minHeight: '44px', fontSize: '0.88rem' }}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.2-1.5 3.6-5.4 3.6-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.8 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.1 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.7H12z" />
+                  </svg>
+                  <span>Masuk dengan Google</span>
+                </button>
+              </>
+            )}
+
+            {cloudError && (
+              <p role="alert" style={{ fontSize: '0.76rem', fontWeight: 700, color: '#9E3316' }}>
+                {cloudError}
+              </p>
+            )}
+          </section>
+
           {/* Music Slider */}
           <div>
             <label

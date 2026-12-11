@@ -652,6 +652,30 @@ p {
   50% { transform: scale(1.22); opacity: 0.15; }
 }
 
+@keyframes snackFeedPop {
+  0% { opacity: 0; transform: translate(-50%, 34px) scale(0.55) rotate(-14deg); }
+  30% { opacity: 1; transform: translate(-50%, -8px) scale(1.16) rotate(8deg); }
+  75% { opacity: 1; transform: translate(-50%, -22px) scale(0.95) rotate(-4deg); }
+  100% { opacity: 0; transform: translate(-50%, -46px) scale(0.5) rotate(12deg); }
+}
+
+@keyframes tapRipple {
+  0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.35); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.1); }
+}
+
+@keyframes thoughtBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes decorBounce {
+  0% { transform: scale(1, 1); }
+  30% { transform: scale(1.14, 0.88) rotate(-4deg); }
+  65% { transform: scale(0.94, 1.08) rotate(3deg); }
+  100% { transform: scale(1, 1); }
+}
+
 .anim-panda-breathe {
   animation: pandaFloatBreathe 3.2s ease-in-out infinite;
   transform-origin: center bottom;
@@ -685,6 +709,22 @@ p {
 
 .anim-radar-pulse {
   animation: radarPulse 1.8s ease-in-out infinite;
+}
+
+.anim-snack-feed {
+  animation: snackFeedPop 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-tap-ripple {
+  animation: tapRipple 0.7s ease-out forwards;
+}
+
+.anim-thought-bob {
+  animation: thoughtBob 2.4s ease-in-out infinite;
+}
+
+.anim-decor-bounce {
+  animation: decorBounce 0.48s ease-out;
 }
 
 .anim-float-heart {

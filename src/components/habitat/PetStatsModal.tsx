@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
-import { getGrowthStage, xpNeededForLevel } from '../../data/catalog';
-import { GameState } from '../../types/game';
+import React, { useEffect, useState } from 'react';
+import { getGrowthStage, GROWTH_STAGES_META, xpNeededForLevel } from '../../data/catalog';
+import { GameState, GrowthStage } from '../../types/game';
 import { CloseIcon } from '../icons/CozyIcons';
 
 interface PetStatsModalProps {
@@ -10,12 +10,12 @@ interface PetStatsModalProps {
   onClose: () => void;
 }
 
-const STAGES = [
-  { label: 'Bayi Mungil', minLv: 1 },
-  { label: 'Panda Lincah', minLv: 4 },
-  { label: 'Ekor Mengembang', minLv: 8 },
-  { label: 'Penjaga Hutan', minLv: 12 },
-];
+const SHORT_STAGE_LABELS: Record<GrowthStage, string> = {
+  cub: 'Bayi',
+  playful: 'Lincah',
+  fluffy: 'Ekor Tebal',
+  guardian: 'Penjaga',
+};
 
 export const PetStatsModal: React.FC<PetStatsModalProps> = ({
   open,
@@ -23,6 +23,13 @@ export const PetStatsModal: React.FC<PetStatsModalProps> = ({
   onClaimQuest,
   onClose,
 }) => {
+  const stageInfo = getGrowthStage(state.level);
+  const [selectedStage, setSelectedStage] = useState<GrowthStage>(stageInfo.stage);
+
+  useEffect(() => {
+    setSelectedStage(stageInfo.stage);
+  }, [stageInfo.stage, open]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -34,10 +41,12 @@ export const PetStatsModal: React.FC<PetStatsModalProps> = ({
 
   if (!open) return null;
 
-  const stageInfo = getGrowthStage(state.level);
   const xpTarget = xpNeededForLevel(state.level);
   const xpRemaining = Math.max(0, xpTarget - state.xp);
   const xpPct = Math.min(100, Math.round((state.xp / xpTarget) * 100));
+  const selectedMeta =
+    GROWTH_STAGES_META.find((m) => m.stage === selectedStage) ?? GROWTH_STAGES_META[0];
+  const selectedReached = state.level >= selectedMeta.minLv;
 
   return (
     <div
@@ -124,30 +133,112 @@ export const PetStatsModal: React.FC<PetStatsModalProps> = ({
             </div>
           </div>
 
-          {/* Growth Stages Roadmap */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
-            {STAGES.map((st) => {
-              const reached = state.level >= st.minLv;
-              return (
-                <div
-                  key={st.label}
-                  style={{
-                    background: reached ? '#3F6B4E' : 'rgba(30, 15, 8, 0.5)',
-                    border: reached ? '1.5px solid #F4B83A' : '1.5px solid rgba(245, 223, 194, 0.2)',
-                    borderRadius: '12px',
-                    padding: '6px 4px',
-                    textAlign: 'center',
-                  }}
-                >
-                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: reached ? '#FDE08D' : '#CBB99D' }}>
-                    Lv {st.minLv}+
-                  </div>
-                  <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#FFFFFF' }}>
-                    {st.label}
-                  </div>
+          {/* Visual Illustrated 4-Stage Evolution Roadmap */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '6px' }}>
+              {GROWTH_STAGES_META.map((st) => {
+                const reached = state.level >= st.minLv;
+                const isCurrent = stageInfo.stage === st.stage;
+                const isSelected = selectedStage === st.stage;
+                return (
+                  <button
+                    key={st.stage}
+                    type="button"
+                    onClick={() => setSelectedStage(st.stage)}
+                    aria-pressed={isSelected}
+                    aria-label={`${st.label}, Level ${st.minLv}${reached ? ', sudah terbuka' : ', masih terkunci'}`}
+                    style={{
+                      minWidth: 0,
+                      background: isSelected
+                        ? '#3F6B4E'
+                        : reached
+                          ? 'rgba(63, 107, 78, 0.55)'
+                          : 'rgba(30, 15, 8, 0.6)',
+                      border: isSelected
+                        ? '2px solid #F4B83A'
+                        : isCurrent
+                          ? '1.5px solid #84C46E'
+                          : '1.5px solid rgba(245, 223, 194, 0.22)',
+                      borderRadius: '14px',
+                      padding: '6px 4px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '3px',
+                      textAlign: 'center',
+                    }}
+                  >
+                    <img
+                      src={st.portraitSrc}
+                      alt=""
+                      width={46}
+                      height={46}
+                      style={{
+                        width: '46px',
+                        height: '46px',
+                        objectFit: 'contain',
+                        filter: reached ? 'none' : 'brightness(0.16) contrast(1.25)',
+                        opacity: reached ? 1 : 0.72,
+                      }}
+                    />
+                    <span style={{ fontSize: '0.64rem', fontWeight: 800, color: reached ? '#FDE08D' : '#CBB99D' }}>
+                      Lv.{st.minLv}+
+                    </span>
+                    <span
+                      style={{
+                        width: '100%',
+                        fontSize: '0.67rem',
+                        fontWeight: 700,
+                        color: '#FFFFFF',
+                        lineHeight: 1.15,
+                      }}
+                    >
+                      {reached ? SHORT_STAGE_LABELS[st.stage] : 'Misteri'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Interactive Stage Showcase Strip */}
+            <div
+              style={{
+                background: 'rgba(26, 14, 8, 0.58)',
+                border: '1.5px solid rgba(244, 184, 58, 0.4)',
+                borderRadius: '14px',
+                padding: '9px 11px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+              }}
+            >
+              <img
+                src={selectedMeta.portraitSrc}
+                alt={selectedReached ? `Tahap ${selectedMeta.label}` : 'Siluet tahap evolusi berikutnya'}
+                width={54}
+                height={54}
+                style={{
+                  width: '54px',
+                  height: '54px',
+                  objectFit: 'contain',
+                  flexShrink: 0,
+                  filter: selectedReached ? 'none' : 'brightness(0.16) contrast(1.25)',
+                }}
+              />
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontSize: '0.84rem', fontWeight: 800, color: '#FDE08D' }}>
+                  {selectedReached
+                    ? `${selectedMeta.label} (Lv.${selectedMeta.minLv}${selectedMeta.maxLv ? `-${selectedMeta.maxLv}` : '+'})`
+                    : `Terbuka di Level ${selectedMeta.minLv}`}
                 </div>
-              );
-            })}
+                <p style={{ fontSize: '0.73rem', color: '#F5DFC2', fontWeight: 600, lineHeight: 1.3 }}>
+                  {selectedReached ? selectedMeta.description : 'Terus rawat dan ajak main supaya evolusi baru terbuka!'}
+                </p>
+                <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#9BE086', marginTop: '2px' }}>
+                  {selectedMeta.perkLabel}
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* 3 Detailed Care Meters */}
@@ -167,7 +258,17 @@ export const PetStatsModal: React.FC<PetStatsModalProps> = ({
                   border: '1.5px solid rgba(245, 223, 194, 0.2)',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', fontWeight: 700, marginBottom: '5px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'baseline',
+                    gap: '4px',
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    marginBottom: '5px',
+                  }}
+                >
                   <span>{stat.label}</span>
                   <span className="tabular-nums">{stat.value}%</span>
                 </div>

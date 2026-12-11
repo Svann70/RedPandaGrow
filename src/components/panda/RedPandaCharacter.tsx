@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AccessoryId, GrowthStage, PandaPose } from '../../types/game';
+import { getPandaFallbackSrc, getPandaSpriteSrc } from '../../utils/pandaSprite';
 
 interface RedPandaCharacterProps {
   pose: PandaPose;
@@ -29,9 +30,8 @@ export const RedPandaCharacter: React.FC<RedPandaCharacterProps> = ({
   const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
   const [bouncing, setBouncing] = useState(false);
 
-  const primarySrc =
-    accessory !== 'none' ? `/assets/panda/dressed/${pose}-${accessory}.png` : `/assets/panda/${pose}.png`;
-  const fallbackSrc = `/assets/panda/${pose}.png`;
+  const primarySrc = getPandaSpriteSrc(stage, pose, accessory);
+  const fallbackSrc = getPandaFallbackSrc(stage, pose);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   useEffect(() => {
@@ -55,7 +55,7 @@ export const RedPandaCharacter: React.FC<RedPandaCharacterProps> = ({
   };
 
   const stageScale =
-    stage === 'cub' ? 0.96 : stage === 'playful' ? 1 : stage === 'fluffy' ? 1.03 : 1.06;
+    stage === 'cub' ? 0.86 : stage === 'playful' ? 0.98 : stage === 'fluffy' ? 1.04 : 1.08;
   const maxWidth =
     sizeMode === 'hero' ? '330px' : sizeMode === 'compact' ? '132px' : '240px';
 
@@ -86,18 +86,41 @@ export const RedPandaCharacter: React.FC<RedPandaCharacterProps> = ({
         }}
       />
 
-      {/* Guardian Golden Halo */}
+      {/* Guardian Golden Halo & Floating Woodland Fireflies */}
       {stage === 'guardian' && (
         <div
           aria-hidden="true"
           className="pointer-events-none"
           style={{
             position: 'absolute',
-            inset: '8%',
+            inset: '4%',
             borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(244, 184, 58, 0.25) 0%, transparent 68%)',
+            background: 'radial-gradient(circle, rgba(244, 184, 58, 0.28) 0%, transparent 68%)',
           }}
-        />
+        >
+          {[
+            { left: '14%', top: '26%', delay: '0s' },
+            { left: '82%', top: '20%', delay: '0.9s' },
+            { left: '84%', top: '66%', delay: '1.7s' },
+            { left: '12%', top: '64%', delay: '2.4s' },
+          ].map((dot, idx) => (
+            <span
+              key={idx}
+              className="anim-firefly"
+              style={{
+                position: 'absolute',
+                left: dot.left,
+                top: dot.top,
+                width: '7px',
+                height: '7px',
+                borderRadius: '50%',
+                background: '#FDE08D',
+                boxShadow: '0 0 10px #F4B83A',
+                animationDelay: dot.delay,
+              }}
+            />
+          ))}
+        </div>
       )}
 
       {/* Animated Sprite Container */}

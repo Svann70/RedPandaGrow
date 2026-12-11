@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ACCESSORY_CATALOG,
   DECOR_CATALOG,
@@ -33,6 +33,17 @@ import {
   loadGameState,
   saveGameState,
 } from '../utils/storage';
+import {
+  CloudUser,
+  fetchCloudSave,
+  isSupabaseConfigured,
+  signInWithGoogle,
+  signOutCloud,
+  supabase,
+  upsertCloudSave,
+} from '../lib/supabase';
+
+export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'error' | 'unconfigured';
 
 export interface ExpeditionResult {
   nodeName: string;
@@ -50,11 +61,173 @@ export function useGameState() {
   );
   const [levelUpToast, setLevelUpToast] = useState<number | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [cloudUser, setCloudUser] = useState<CloudUser | null>(null);
+  const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>(
+    isSupabaseConfigured ? 'idle' : 'unconfigured',
+  );
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+
+  const latestStateRef = useRef<GameState>(state);
+  const hydratedUserIdRef = useRef<string | null>(null);
+  const skipNextCloudPushRef = useRef(false);
 
   useEffect(() => {
+    latestStateRef.current = state;
     saveGameState(state);
     soundEngine.setVolumes(state.musicVolume, state.sfxVolume);
   }, [state]);
+
+  const hydrateFromCloud = useCallback(async (user: CloudUser) => {
+    setCloudUser(user);
+    setCloudError(null);
+    setCloudStatus('syncing');
+
+    const { row, error } = await fetchCloudSave(user.id);
+    if (error) {
+      setCloudStatus('error');
+      setCloudError(error);
+      hydratedUserIdRef.current = user.id;
+      return;
+    }
+
+    const local = latestStateRef.current;
+    if (row?.game_state) {
+      const cloudPartial = row.game_state;
+      const cloudLevel = typeof cloudPartial.level === 'number' ? cloudPartial.level : 1;
+      const cloudXp = typeof cloudPartial.xp === 'number' ? cloudPartial.xp : 0;
+      const cloudExp =
+        typeof cloudPartial.expeditionsCompleted === 'number'
+          ? cloudPartial.expeditionsCompleted
+          : 0;
+
+      const cloudIsNewerOrLocalFresh =
+        !local.onboarded ||
+        cloudLevel > local.level ||
+        (cloudLevel === local.level &&
+          (cloudXp > local.xp || cloudExp > local.expeditionsCompleted));
+
+      if (cloudIsNewerOrLocalFresh) {
+        const merged: GameState = {
+          ...createInitialGameState(),
+          ...cloudPartial,
+          onboarded: true,
+        };
+        skipNextCloudPushRef.current = true;
+        setState(merged);
+        setLastSyncedAt(row.updated_at);
+        setCloudStatus('synced');
+        hydratedUserIdRef.current = user.id;
+        return;
+      }
+    }
+
+    // Push current local progress to cloud if cloud was empty or behind local
+    const { updatedAt, error: pushErr } = await upsertCloudSave(user.id, local);
+    if (pushErr) {
+      setCloudStatus('error');
+      setCloudError(pushErr);
+    } else {
+      setLastSyncedAt(updatedAt);
+      setCloudStatus('synced');
+    }
+    hydratedUserIdRef.current = user.id;
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setCloudStatus('error');
+        setCloudError(error.message);
+        return;
+      }
+      if (data.session?.user) {
+        void hydrateFromCloud(data.session.user);
+      }
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      if (session?.user) {
+        if (hydratedUserIdRef.current !== session.user.id) {
+          void hydrateFromCloud(session.user);
+        }
+      } else {
+        hydratedUserIdRef.current = null;
+        setCloudUser(null);
+        setLastSyncedAt(null);
+        setCloudStatus(isSupabaseConfigured ? 'idle' : 'unconfigured');
+      }
+    });
+
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [hydrateFromCloud]);
+
+  useEffect(() => {
+    if (!cloudUser || hydratedUserIdRef.current !== cloudUser.id) return;
+    if (skipNextCloudPushRef.current) {
+      skipNextCloudPushRef.current = false;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setCloudStatus('syncing');
+      void upsertCloudSave(cloudUser.id, latestStateRef.current).then(({ updatedAt, error }) => {
+        if (error) {
+          setCloudStatus('error');
+          setCloudError(error);
+        } else {
+          setCloudError(null);
+          setLastSyncedAt(updatedAt);
+          setCloudStatus('synced');
+        }
+      });
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [state, cloudUser]);
+
+  const signInGoogle = useCallback(async () => {
+    setCloudError(null);
+    setCloudStatus('syncing');
+    const err = await signInWithGoogle();
+    if (err) {
+      setCloudStatus('error');
+      setCloudError(err);
+    }
+  }, []);
+
+  const signOutGoogle = useCallback(async () => {
+    setCloudError(null);
+    const err = await signOutCloud();
+    if (err) {
+      setCloudError(err);
+      return;
+    }
+    hydratedUserIdRef.current = null;
+    setCloudUser(null);
+    setLastSyncedAt(null);
+    setCloudStatus(isSupabaseConfigured ? 'idle' : 'unconfigured');
+  }, []);
+
+  const syncNow = useCallback(async () => {
+    if (!cloudUser) return;
+    setCloudStatus('syncing');
+    setCloudError(null);
+    const { updatedAt, error } = await upsertCloudSave(cloudUser.id, latestStateRef.current);
+    if (error) {
+      setCloudStatus('error');
+      setCloudError(error);
+    } else {
+      setLastSyncedAt(updatedAt);
+      setCloudStatus('synced');
+    }
+  }, [cloudUser]);
 
   const showToast = useCallback((msg: string) => {
     setStatusMessage(msg);
@@ -68,8 +241,11 @@ export function useGameState() {
     xpDelta: number,
     coinDelta: number,
   ): { next: GameState; leveledUpTo: number | null } => {
+    const adjustedXp = draft.level >= 8 && xpDelta > 0 ? Math.max(xpDelta + 1, Math.round(xpDelta * 1.1)) : xpDelta;
+    const adjustedCoins =
+      draft.level >= 12 && coinDelta > 0 ? Math.max(coinDelta + 1, Math.round(coinDelta * 1.2)) : coinDelta;
     let level = draft.level;
-    let xp = draft.xp + xpDelta;
+    let xp = draft.xp + adjustedXp;
     let leveledUpTo: number | null = null;
     while (xp >= xpNeededForLevel(level)) {
       xp -= xpNeededForLevel(level);
@@ -80,7 +256,7 @@ export function useGameState() {
       ...draft,
       level,
       xp,
-      coins: Math.max(0, draft.coins + coinDelta),
+      coins: Math.max(0, draft.coins + adjustedCoins),
     };
     if (leveledUpTo !== null) {
       next.diary = [
@@ -666,5 +842,12 @@ export function useGameState() {
     saveLoveNotes,
     importFullState,
     getPoseTitle,
+    cloudUser,
+    cloudStatus,
+    cloudError,
+    lastSyncedAt,
+    signInGoogle,
+    signOutGoogle,
+    syncNow,
   };
 }

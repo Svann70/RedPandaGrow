@@ -18,6 +18,7 @@ import {
 } from '../../types/game';
 import { CloseIcon, StarIcon } from '../icons/CozyIcons';
 import { VictoryModal } from '../games/VictoryModal';
+import { getPandaFallbackSrc, getPandaSpriteSrc } from '../../utils/pandaSprite';
 
 interface ForestMapViewProps {
   state: GameState;
@@ -115,11 +116,12 @@ export const ForestMapView: React.FC<ForestMapViewProps> = ({
   const [peekFallback, setPeekFallback] = useState(false);
 
   const active = state.activeExpedition;
+  const currentStage = getGrowthStage(state.level).stage;
 
   useEffect(() => {
     setExploreFallback(false);
     setPeekFallback(false);
-  }, [state.equippedAccessory]);
+  }, [state.equippedAccessory, currentStage]);
 
   useEffect(() => {
     if (!active) return;
@@ -142,15 +144,13 @@ export const ForestMapView: React.FC<ForestMapViewProps> = ({
   const isSelectedUnlocked = state.level >= selectedNode.requiredLevel;
   const hasOutfitSynergy = state.equippedAccessory !== 'none';
 
-  const exploreSpriteSrc =
-    hasOutfitSynergy && !exploreFallback
-      ? `/assets/panda/dressed/explore-${state.equippedAccessory}.png`
-      : '/assets/panda/explore.png';
+  const exploreSpriteSrc = exploreFallback
+    ? getPandaFallbackSrc(currentStage, 'explore')
+    : getPandaSpriteSrc(currentStage, 'explore', state.equippedAccessory);
 
-  const peekSpriteSrc =
-    hasOutfitSynergy && !peekFallback
-      ? `/assets/panda/dressed/peek-${state.equippedAccessory}.png`
-      : '/assets/panda/peek.png';
+  const peekSpriteSrc = peekFallback
+    ? getPandaFallbackSrc(currentStage, 'peek')
+    : getPandaSpriteSrc(currentStage, 'peek', state.equippedAccessory);
 
   const activeTotalMs = active ? Math.max(1000, active.endsAt - active.startedAt) : 1000;
   const activeElapsedMs = active ? Math.max(0, Math.min(activeTotalMs, now - active.startedAt)) : 0;
@@ -1361,7 +1361,7 @@ export const ForestMapView: React.FC<ForestMapViewProps> = ({
           stars={claimedResult.stars}
           mementoName={claimedResult.mementoName}
           accessory={state.equippedAccessory}
-          stage={getGrowthStage(state.level).stage}
+          stage={currentStage}
           onClose={() => setClaimedResult(null)}
         />
       )}

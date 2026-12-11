@@ -562,6 +562,55 @@ export const EXPEDITION_ENCOUNTERS: ExpeditionEncounter[] = [
   },
 ];
 
+export interface GrowthStageMeta {
+  stage: GrowthStage;
+  label: string;
+  minLv: number;
+  maxLv: number | null;
+  description: string;
+  perkLabel: string;
+  portraitSrc: string;
+}
+
+export const GROWTH_STAGES_META: GrowthStageMeta[] = [
+  {
+    stage: 'cub',
+    label: 'Bayi Mungil',
+    minLv: 1,
+    maxLv: 3,
+    description: 'Baru belajar berjalan dengan pipi merona dan ekor belang mungil.',
+    perkLabel: 'Tahap Awal: Imut & butuh banyak elusan',
+    portraitSrc: '/assets/panda/stages/cub/idle.png',
+  },
+  {
+    stage: 'playful',
+    label: 'Panda Lincah',
+    minLv: 4,
+    maxLv: 7,
+    description: 'Makin lincah berlari, melompat ceria, dan pandai bergaya dengan semua outfit.',
+    perkLabel: 'Buka pose lincah & jalur Danau Awan',
+    portraitSrc: '/assets/panda/idle.png',
+  },
+  {
+    stage: 'fluffy',
+    label: 'Ekor Mengembang',
+    minLv: 8,
+    maxLv: 11,
+    description: 'Ekornya mengembang super empuk dan bulunya makin berkilau hangat.',
+    perkLabel: 'Bonus +10% XP dari elus & camilan',
+    portraitSrc: '/assets/panda/stages/fluffy/idle.png',
+  },
+  {
+    stage: 'guardian',
+    label: 'Penjaga Hutan',
+    minLv: 12,
+    maxLv: null,
+    description: 'Red Panda dewasa agung bermahkota tunas emas dengan aura kunang-kunang.',
+    perkLabel: 'Bonus +20% Koin Bambu dari aktivitas',
+    portraitSrc: '/assets/panda/stages/guardian/idle.png',
+  },
+];
+
 export function xpNeededForLevel(level: number): number {
   return 60 + (level - 1) * 35;
 }
@@ -574,4 +623,13 @@ export function getGrowthStage(level: number): {
   if (level <= 7) return { stage: 'playful', label: 'Panda Lincah' };
   if (level <= 11) return { stage: 'fluffy', label: 'Ekor Mengembang' };
   return { stage: 'guardian', label: 'Penjaga Hutan' };
+}
+
+export function getNextStageInfo(level: number): {
+  next: GrowthStageMeta;
+  levelsLeft: number;
+} | null {
+  const next = GROWTH_STAGES_META.find((m) => m.minLv > level);
+  if (!next) return null;
+  return { next, levelsLeft: next.minLv - level };
 }

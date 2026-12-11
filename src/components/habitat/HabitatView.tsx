@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { getGrowthStage, xpNeededForLevel } from '../../data/catalog';
-import { FoodId, GameState, MoodId, WeatherMode } from '../../types/game';
+import { DecorId, FoodId, GameState, MoodId, WeatherMode } from '../../types/game';
 import { CloudRainIcon, GearIcon, MoonIcon, SakuraIcon, SunIcon } from '../icons/CozyIcons';
 import { ForestHabitat, resolveEffectiveSky } from '../panda/ForestHabitat';
 import { RedPandaCharacter } from '../panda/RedPandaCharacter';
@@ -46,6 +46,7 @@ export const HabitatView: React.FC<HabitatViewProps> = ({
   const [moodOpen, setMoodOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [ephemeralBubble, setEphemeralBubble] = useState<string | null>(null);
+  const [flyingFood, setFlyingFood] = useState<{ id: number; food: FoodId } | null>(null);
 
   const stageInfo = getGrowthStage(state.level);
   const xpTarget = xpNeededForLevel(state.level);
@@ -97,9 +98,25 @@ export const HabitatView: React.FC<HabitatViewProps> = ({
     showQuickCaption(lines[state.totalPets % lines.length]);
   };
 
+  const handleDecorInteract = (decorId: DecorId) => {
+    const reactions: Record<DecorId, string> = {
+      tent: 'Tenda kemah ini nyaman banget buat berteduh!',
+      cushion: 'Empuknya bantal hangat favoritku!',
+      lantern: 'Lentera kunang-kunang menyala terang!',
+      onsen: 'Uap kolam air hangat bikin badan rileks!',
+      moss_log: 'Dahan lumut paling asyik buat tidur siang.',
+      sakura_tree: 'Kelopak bunga sakuranya wangi sekali!',
+    };
+    showQuickCaption(reactions[decorId]);
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: '100%' }}>
-      <ForestHabitat weatherMode={state.weatherMode} equippedDecor={state.equippedDecor}>
+      <ForestHabitat
+        weatherMode={state.weatherMode}
+        equippedDecor={state.equippedDecor}
+        onInteractDecor={handleDecorInteract}
+      >
         {/* Top Translucent Scrim Header + Candy Progress Bar + Illustrated Gift Milestone */}
         <div
           style={{
@@ -127,7 +144,19 @@ export const HabitatView: React.FC<HabitatViewProps> = ({
               </div>
             </div>
 
-            <div style={{ textAlign: 'center', minWidth: 0 }}>
+            <button
+              type="button"
+              onClick={() => setStatsOpen(true)}
+              aria-label={`Buka roadmap tumbuh kembang ${state.pandaName}, Level ${state.level} ${stageInfo.label}`}
+              style={{
+                textAlign: 'center',
+                minWidth: 0,
+                background: 'transparent',
+                border: 'none',
+                padding: '2px 6px',
+                borderRadius: '12px',
+              }}
+            >
               <h1
                 style={{
                   fontSize: '1.25rem',
@@ -149,7 +178,7 @@ export const HabitatView: React.FC<HabitatViewProps> = ({
               >
                 Level {state.level} | {stageInfo.label}
               </div>
-            </div>
+            </button>
 
             <div style={{ justifySelf: 'end', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <button
@@ -357,6 +386,50 @@ export const HabitatView: React.FC<HabitatViewProps> = ({
             </button>
           </div>
 
+          {/* Interactive Care Thought Bubble when hungry or low mood */}
+          {!ephemeralBubble && (state.hunger < 65 || state.happiness < 65) && (
+            <button
+              type="button"
+              onClick={() => {
+                if (state.hunger < 65) {
+                  onSetFeedDrawerOpen(true);
+                } else {
+                  setMoodOpen(true);
+                }
+              }}
+              aria-label={
+                state.hunger < 65
+                  ? `${state.pandaName} sedang lapar, buka menu camilan`
+                  : `${state.pandaName} ingin disapa, catat mood hari ini`
+              }
+              className="anim-thought-bob"
+              style={{
+                position: 'relative',
+                zIndex: 14,
+                marginBottom: '6px',
+                padding: '6px 11px',
+                borderRadius: '999px',
+                background: 'rgba(251, 246, 236, 0.96)',
+                border: '2px solid #3B2216',
+                boxShadow: '0 4px 10px rgba(28, 18, 12, 0.28)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                color: '#3B2216',
+                fontSize: '0.76rem',
+                fontWeight: 800,
+              }}
+            >
+              <img
+                src={state.hunger < 65 ? '/assets/items/food-apel.png' : '/assets/icons/mood.png'}
+                alt=""
+                width={20}
+                height={20}
+              />
+              <span>{state.hunger < 65 ? 'Lapar nih...' : 'Mau dielus...'}</span>
+            </button>
+          )}
+
           {/* Ephemeral Reaction Bubble (only shown briefly on interaction so stage stays clean!) */}
           {ephemeralBubble && (
             <div
@@ -375,17 +448,49 @@ export const HabitatView: React.FC<HabitatViewProps> = ({
             </div>
           )}
 
-          {/* Giant Center Watercolor Red Panda */}
-          <RedPandaCharacter
-            pose={state.currentPose}
-            stage={stageInfo.stage}
-            accessory={state.equippedAccessory}
-            sizeMode="hero"
-            interactive
-            priority
-            onPetHead={handlePetHead}
-            onTickleBelly={handleTickleBelly}
-          />
+          {/* Giant Center Watercolor Red Panda + Flying Snack Animation */}
+          <div style={{ position: 'relative', width: '100%', display: 'flex', justifyContent: 'center' }}>
+            {flyingFood && (
+              <div
+                key={flyingFood.id}
+                aria-hidden="true"
+                className="anim-snack-feed pointer-events-none"
+                style={{
+                  position: 'absolute',
+                  left: '50%',
+                  top: '28%',
+                  zIndex: 20,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                }}
+              >
+                <img
+                  src={`/assets/items/food-${flyingFood.food}.png`}
+                  alt=""
+                  width={68}
+                  height={68}
+                  style={{
+                    width: '68px',
+                    height: '68px',
+                    objectFit: 'contain',
+                    filter: 'drop-shadow(0 6px 10px rgba(42,26,14,0.34))',
+                  }}
+                />
+              </div>
+            )}
+
+            <RedPandaCharacter
+              pose={state.currentPose}
+              stage={stageInfo.stage}
+              accessory={state.equippedAccessory}
+              sizeMode="hero"
+              interactive
+              priority
+              onPetHead={handlePetHead}
+              onTickleBelly={handleTickleBelly}
+            />
+          </div>
         </div>
       </ForestHabitat>
 
@@ -394,6 +499,11 @@ export const HabitatView: React.FC<HabitatViewProps> = ({
         coins={state.coins}
         onSelectFood={(id) => {
           if (onFeed(id)) {
+            const animId = Date.now();
+            setFlyingFood({ id: animId, food: id });
+            window.setTimeout(() => {
+              setFlyingFood((prev) => (prev?.id === animId ? null : prev));
+            }, 1080);
             showQuickCaption('Nyam nyam! Enak banget camilannya.');
           }
         }}

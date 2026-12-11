@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { getGrowthStage } from '../../data/catalog';
 import { GameState } from '../../types/game';
+import { getPandaFallbackSrc, getPandaSpriteSrc } from '../../utils/pandaSprite';
 import { RedPandaCharacter } from '../panda/RedPandaCharacter';
 import { CozyWordGame } from './CozyWordGame';
 import { SnackCatchGame } from './SnackCatchGame';
@@ -35,23 +36,59 @@ export const GamesHubView: React.FC<GamesHubViewProps> = ({ state, onRecordWin }
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', background: '#FBF6EC', paddingBottom: 'calc(98px + env(safe-area-inset-bottom, 0px))' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', background: '#F4EBDC', paddingBottom: 'calc(98px + env(safe-area-inset-bottom, 0px))' }}>
       <header
         style={{
+          position: 'relative',
+          overflow: 'hidden',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: 'calc(12px + env(safe-area-inset-top, 0px)) 14px 12px',
-          background: '#3F6B4E',
-          color: '#FFFFFF',
-          borderBottom: '2.5px solid #2A4B35',
+          padding: 'calc(12px + env(safe-area-inset-top, 0px)) 14px 14px',
+          borderBottom: '3px solid #3B2216',
+          background: '#2D4E38',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <img src="/assets/icons/play.png" alt="" width={24} height={24} />
-          <h1 style={{ fontSize: '1.15rem', color: '#FFFFFF' }}>Mini-Game Hutan</h1>
+        <img
+          src="/assets/bg/bg-day.webp"
+          alt=""
+          width={720}
+          height={1280}
+          aria-hidden="true"
+          className="pointer-events-none"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            objectPosition: 'center 25%',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'linear-gradient(180deg, rgba(24,44,30,0.62) 0%, rgba(36,64,44,0.78) 100%)',
+          }}
+        />
+        <div
+          className="hud-pill-stone"
+          style={{
+            position: 'relative',
+            zIndex: 2,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '7px',
+            padding: '5px 12px',
+          }}
+        >
+          <img src="/assets/icons/play.png" alt="" width={20} height={20} />
+          <h1 style={{ fontSize: '0.98rem', color: '#3B2216' }}>Mini-Game Hutan</h1>
         </div>
-        <div className="coin-badge tabular-nums">
+        <div className="coin-badge tabular-nums" style={{ position: 'relative', zIndex: 2 }}>
           <img src="/assets/icons/coin.png" alt="" width={18} height={18} />
           <span>{state.coins}</span>
         </div>
@@ -108,12 +145,18 @@ export const GamesHubView: React.FC<GamesHubViewProps> = ({ state, onRecordWin }
               style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 70%' }}
             />
             <img
-              src="/assets/panda/threat.png"
+              src={getPandaSpriteSrc(stageInfo.stage, 'threat', state.equippedAccessory)}
               alt=""
               width={110}
               height={110}
               aria-hidden="true"
               className="anim-panda-breathe"
+              onError={(e) => {
+                if (!e.currentTarget.dataset.fb) {
+                  e.currentTarget.dataset.fb = '1';
+                  e.currentTarget.src = getPandaFallbackSrc(stageInfo.stage, 'threat');
+                }
+              }}
               style={{
                 position: 'absolute',
                 left: '14px',
@@ -209,11 +252,17 @@ export const GamesHubView: React.FC<GamesHubViewProps> = ({ state, onRecordWin }
             </div>
 
             <img
-              src="/assets/panda/peek.png"
+              src={getPandaSpriteSrc(stageInfo.stage, 'peek', state.equippedAccessory)}
               alt=""
               width={74}
               height={74}
               aria-hidden="true"
+              onError={(e) => {
+                if (!e.currentTarget.dataset.fb) {
+                  e.currentTarget.dataset.fb = '1';
+                  e.currentTarget.src = getPandaFallbackSrc(stageInfo.stage, 'peek');
+                }
+              }}
               style={{ width: '74px', height: '74px', objectFit: 'contain', marginBottom: '-10px' }}
             />
           </div>
@@ -241,15 +290,8 @@ export const GamesHubView: React.FC<GamesHubViewProps> = ({ state, onRecordWin }
             <button
               type="button"
               onClick={() => setActiveGame('word')}
-              className="tile-clean"
-              style={{
-                width: '100%',
-                minHeight: '48px',
-                background: '#F4B83A',
-                fontFamily: 'var(--font-display)',
-                fontWeight: 700,
-                fontSize: '1rem',
-              }}
+              className="btn-tactile btn-honey"
+              style={{ width: '100%' }}
             >
               Main Susun Kata
             </button>
